@@ -7,10 +7,24 @@
 soong_namespace {
 }
 
+genrule {
+	name: "gnss_supl20service_hisi_compat_apk",
+	srcs: ["system/priv-app/gnss_supl20service_hisi/gnss_supl20service_hisi.apk"],
+	tools: ["smali-baksmali", "android-smali", "soong_zip", "merge_zips"],
+	out: ["gnss_supl20service_hisi_compat.apk"],
+	// Android 15 exposes only the public Object-based arraycopy signature to the verifier.
+	cmd: "mkdir -p $(genDir)/smali && " +
+		"$(location smali-baksmali) disassemble --api 28 -o $(genDir)/smali $(in) && " +
+		"find $(genDir)/smali -type f -name '*.smali' -exec sed -i '/^[[:space:]]*invoke-static/ s|Ljava/lang/System;->arraycopy(\\[BI\\[BII)V|Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V|' {} + && " +
+		"$(location android-smali) assemble --api 28 --output $(genDir)/classes.dex $(genDir)/smali && " +
+		"$(location soong_zip) -o $(genDir)/patched-dex.zip -C $(genDir) -f $(genDir)/classes.dex && " +
+		"$(location merge_zips) -ignore-duplicates $(out) $(genDir)/patched-dex.zip $(in)",
+}
+
 android_app_import {
 	name: "gnss_supl20service_hisi",
 	owner: "huawei",
-	apk: "system/priv-app/gnss_supl20service_hisi/gnss_supl20service_hisi.apk",
+	apk: ":gnss_supl20service_hisi_compat_apk",
 	certificate: "platform",
 	dex_preopt: {
 		enabled: false,
