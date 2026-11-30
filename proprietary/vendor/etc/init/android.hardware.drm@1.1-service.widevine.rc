@@ -9,9 +9,5 @@ service vendor.drm-widevine-hal-1-1 /vendor/preavs/bin/hw/android.hardware.drm@1
     class hal
     user media
     group media mediadrm drmrpc
-    # libprotobuf-cpp-lite.so is listed as a public library, so "system" images
-    # (protobuf 21.12, no legacy empty_string_ symbol) would otherwise shadow the
-    # vendor compat library that libwvhidl.so needs.  Force vendor libs first.
-    setenv LD_LIBRARY_PATH /vendor/lib
     ioprio rt 4
     writepid /dev/cpuset/foreground/tasks /dev/stune/foreground/tasks
